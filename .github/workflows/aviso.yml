@@ -1,0 +1,33 @@
+name: Aviso de jogos grátis da Epic
+
+on:
+  schedule:
+    # Todo dia às 13:17 de Brasília (16:17 UTC), logo depois da troca de jogos.
+    # Só envia mensagem quando há jogo que ainda não foi avisado.
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aviso-epic
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 avisar.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Guardar o que já foi avisado
+        run: |
+          git add avisados.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Registra jogos avisados"
+          git push
